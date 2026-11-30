@@ -1,4 +1,4 @@
-const V = 'gym-53b8dc932d', IMG = 'gym-img';
+const V = 'gym-210b48f4f7', IMG = 'gym-img';
 const isImgReq = u => (u.origin === location.origin && u.pathname.includes('/img/')) || u.hostname === 'i.ytimg.com' || u.hostname === 'static.exercisedb.dev' || u.hostname === 'fonts.gstatic.com' || u.hostname === 'fonts.googleapis.com' || u.pathname.endsWith('manifest.webmanifest');
 self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.add(new Request('./', {cache: 'reload'}))).catch(() => {}).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil((async () => {
@@ -30,3 +30,7 @@ self.addEventListener('fetch', e => {
     e.waitUntil(net.catch(() => {}));
   }
 });
+self.addEventListener('push', e => { let d = {}; try{ d = e.data ? e.data.json() : {}; }catch(err){}
+  e.waitUntil(self.registration.showNotification(d.title || 'Liam Training Log', {body: d.body || '', tag: d.tag || 'rest', renotify: true, icon: 'img/icons/apple-touch-icon.png', badge: 'img/icons/apple-touch-icon.png'})); });
+self.addEventListener('notificationclick', e => { e.notification.close();
+  e.waitUntil(self.clients.matchAll({type: 'window', includeUncontrolled: true}).then(l => l.length ? l[0].focus() : self.clients.openWindow('./'))); });

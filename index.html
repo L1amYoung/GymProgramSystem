@@ -373,8 +373,9 @@ function openSettings(){
         ${tg(`<div class="lmode"><button data-sm="0" aria-selected="${!LOGW()}">Đơn giản</button><button data-sm="1" aria-selected="${LOGW()}">Chi tiết</button></div>`, 0, 'Nhập set', 'Chi tiết = ghi tạ và rep từng set')}
         ${tg(`<div class="lmode"><button data-gq="1" aria-selected="${store.get('gdopt') !== '0'}">${EL('Mở sẵn', 'Open')}</button><button data-gq="0" aria-selected="${store.get('gdopt') === '0'}">${EL('Thu gọn', 'Collapsed')}</button></div>`, 0, EL('Hướng dẫn nhanh khi tập', 'Quick how-to while training'), EL('Khung các bước và lỗi thường gặp dưới bảng nhập set', 'Steps and common mistakes under the set table'))}
         ${tg('<span class="gch">›</span>', 0, `<a class="gdl" href="guide.html">${ICO.book} ${EL('Hướng dẫn sử dụng', 'User guide')}</a>`, 'Cách dùng toàn bộ app, có ảnh minh hoạ')}
+        ${tg(`<label class="lwt"><input type="checkbox" id="srp" ${store.get('restpush') === '1' ? 'checked' : ''}><span></span></label>`, 0, EL('Thông báo hết giờ nghỉ', 'Rest-over notification'), EL('Báo cả khi khoá máy. iPhone: iOS 16.4+, mở app từ màn hình chính.', 'Even when locked. iPhone: iOS 16.4+, open from Home Screen.') + (store.get('restpush') === '1' ? ` · <a href="#" id="srpt">${EL('Gửi thử', 'Send test')}</a>` : ''))}
         ${WLOK ? tg(`<label class="lwt"><input type="checkbox" id="swk" ${WAKE ? 'checked' : ''}><span></span></label>`, 0, 'Giữ màn hình sáng', 'Khi đang ở trang Hôm nay') : ''}
-      </div><p class="appv">${LANG === 'en' ? 'Version' : 'Phiên bản'} 53b8dc932d</p></div>`;
+      </div><p class="appv">${LANG === 'en' ? 'Version' : 'Phiên bản'} 210b48f4f7</p></div>`;
     ov.querySelector('[data-x]').onclick = () => ov.remove();
     bindAcct(ov);
     ov.querySelectorAll('[data-sl]').forEach(b => b.onclick = () => { LANG = b.dataset.sl; store.set('lang', LANG); document.documentElement.lang = LANG; tabs.innerHTML = ''; renderNow(); if(!sheet.hidden){ sheet.innerHTML = ''; renderSheet(); } draw(); trTree(ov); });
@@ -382,6 +383,8 @@ function openSettings(){
     ov.querySelectorAll('[data-sm]').forEach(b => b.onclick = () => { store.set('logw', b.dataset.sm); sbFlush(); draw(); trTree(ov); });
     ov.querySelectorAll('[data-gq]').forEach(b => b.onclick = () => { store.set('gdopt', b.dataset.gq); sbFlush(); draw(); trTree(ov); if(!sheet.hidden) sheet.querySelectorAll('.gdin').forEach(d => d.open = b.dataset.gq !== '0'); });
     const wk = ov.querySelector('#swk'); if(wk) wk.onchange = () => { WAKE = wk.checked; store.set('wake', WAKE ? '1' : '0'); WAKE ? wakeOn() : wakeOff(); };
+    const rp = ov.querySelector('#srp'); if(rp) rp.onchange = async () => { rp.disabled = true; try{ if(rp.checked){ await rpEnable(); toast(`<b>${EL('Đã bật thông báo hết giờ nghỉ', 'Rest notifications on')}</b><span>${EL('Bấm “Gửi thử” để kiểm tra.', 'Tap “Send test” to check.')}</span>`); } else await rpDisable(); }catch(e){ rp.checked = false; store.set('restpush', null); toast(`<b>${EL('Chưa bật được', 'Could not enable')}</b><span>${esc(e.message === 'auth' ? EL('Cần đăng nhập trước.', 'Sign in first.') : e.message)}</span>`); } draw(); trTree(ov); };
+    const rt = ov.querySelector('#srpt'); if(rt) rt.onclick = async ev => { ev.preventDefault(); try{ const j = await rpCall({a: 'test'}); toast(j.r === 'sent' ? `<b>${EL('Đã gửi thử', 'Test sent')}</b><span>${EL('Thông báo sẽ hiện sau vài giây.', 'It should appear in a few seconds.')}</span>` : `<b>${EL('Chưa gửi được', 'Not sent')}</b><span>${esc(j.r || '')}</span>`); }catch(e){ toast(`<b>${EL('Chưa gửi được', 'Not sent')}</b><span>${esc(e.message)}</span>`); } };
   };
   draw(); document.body.appendChild(ov); requestAnimationFrame(() => ov.classList.add('on'));
   ov.onclick = ev => { if(ev.target === ov) ov.remove(); };
@@ -3401,6 +3404,41 @@ if('serviceWorker' in navigator && location.protocol !== 'file:'){
     if(got.length){ try{ HGEN++; }catch(e){} try{ sbFlush(); }catch(e){} setTimeout(() => { try{ ANIM = ''; render(); }catch(e){} toast(`<b>${EL('Đã nhập từ Sức khoẻ', 'Imported from Health')} · ${ddm(d)}</b><span>${got.join(' · ')}</span>`); }, 600); }
   }catch(e){}
 })();
+
+/* patchBe: thông báo hết giờ nghỉ (Web Push qua hàm Supabase rest-push) */
+const RP = {id: null, end: 0};
+async function rpCall(body){
+  const a = await sbAuth(); if(!a) throw new Error('auth');
+  const r = await fetch(SB.url + '/functions/v1/rest-push', {method: 'POST', headers: {apikey: SB.key, Authorization: 'Bearer ' + a.token, 'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+  const j = await r.json().catch(() => ({}));
+  if(!r.ok) throw new Error(r.status === 404 ? EL('Máy chủ chưa cài hàm rest-push.', 'rest-push is not set up on the server.') : j.error || 'HTTP ' + r.status);
+  return j;
+}
+const b64u = x => { const t = (x + '='.repeat((4 - x.length % 4) % 4)).replace(/-/g, '+').replace(/_/g, '/'), b = atob(t); return Uint8Array.from(b, ch => ch.charCodeAt(0)); };
+async function rpEnable(){
+  if(!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) throw new Error(EL('Máy này chưa hỗ trợ. iPhone cần iOS 16.4+ và mở app từ biểu tượng ở màn hình chính.', 'Not supported here. iPhone needs iOS 16.4+ and the app opened from the Home Screen.'));
+  if(!SBON || !store.get('sbauth')) throw new Error('auth');
+  const perm = await Notification.requestPermission(); if(perm !== 'granted') throw new Error(EL('Bạn chưa cho phép thông báo (Cài đặt iPhone > Thông báo).', 'Notifications not allowed.'));
+  const reg = await navigator.serviceWorker.ready, {key} = await rpCall({a: 'key'});
+  let sub = await reg.pushManager.getSubscription(); if(!sub) sub = await reg.pushManager.subscribe({userVisibleOnly: true, applicationServerKey: b64u(key)});
+  await rpCall({a: 'sub', sub: sub.toJSON()}); store.set('restpush', '1');
+}
+async function rpDisable(){ store.set('restpush', null); try{ const reg = await navigator.serviceWorker.ready, sb = await reg.pushManager.getSubscription(); if(sb) await sb.unsubscribe(); await rpCall({a: 'unsub'}); }catch(e){} }
+setInterval(() => {
+  if(store.get('restpush') !== '1' || !navigator.onLine) return;
+  const vis = document.visibilityState === 'visible';
+  if(RT && !RT.fired){
+    const left = RT.end - Date.now();
+    if(vis && left < 3000){ if(RP.id){ const id = RP.id; RP.id = null; rpCall({a: 'cancel', id}).catch(() => {}); } return; }
+    if(left > 4000 && Math.abs(RT.end - RP.end) > 1500){
+      let nm = ''; try{ const p = prog(); if(p && !sheet.hidden){ const it = exIt(p, curDay(p), CUR); nm = it ? it.name : ''; } }catch(e){}
+      const id = crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2);
+      RP.id = id; RP.end = RT.end;
+      rpCall({a: 'rest', id, sec: Math.round(left / 1000), title: EL('Hết giờ nghỉ', 'Rest over'), body: nm ? EL(`Vào set tiếp: ${nm}`, `Next set: ${nm}`) : EL('Vào set tiếp theo', 'Time for the next set')}).catch(() => { RP.end = 0; RP.id = null; });
+    }
+  } else if(!RT && RP.id){ const id = RP.id; RP.id = null; RP.end = 0; rpCall({a: 'cancel', id}).catch(() => {}); }
+  else if(RT && RT.fired){ RP.id = null; RP.end = 0; }
+}, 1000);
 </script>
 </body>
 </html>
