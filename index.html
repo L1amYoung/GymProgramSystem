@@ -375,7 +375,7 @@ function openSettings(){
         ${tg('<span class="gch">›</span>', 0, `<a class="gdl" href="guide.html">${ICO.book} ${EL('Hướng dẫn sử dụng', 'User guide')}</a>`, 'Cách dùng toàn bộ app, có ảnh minh hoạ')}
         ${tg(`<label class="lwt"><input type="checkbox" id="srp" ${store.get('restpush') === '1' ? 'checked' : ''}><span></span></label>`, 0, EL('Thông báo hết giờ nghỉ', 'Rest-over notification'), EL('Báo cả khi khoá máy. iPhone: iOS 16.4+, mở app từ màn hình chính.', 'Even when locked. iPhone: iOS 16.4+, open from Home Screen.') + (store.get('restpush') === '1' ? ` · <a href="#" id="srpt">${EL('Gửi thử', 'Send test')}</a>` : ''))}
         ${WLOK ? tg(`<label class="lwt"><input type="checkbox" id="swk" ${WAKE ? 'checked' : ''}><span></span></label>`, 0, 'Giữ màn hình sáng', 'Khi đang ở trang Hôm nay') : ''}
-      </div><p class="appv">${LANG === 'en' ? 'Version' : 'Phiên bản'} 5e02f926d4</p></div>`;
+      </div><p class="appv">${LANG === 'en' ? 'Version' : 'Phiên bản'} ece6da7593</p></div>`;
     ov.querySelector('[data-x]').onclick = () => ov.remove();
     bindAcct(ov);
     ov.querySelectorAll('[data-sl]').forEach(b => b.onclick = () => { LANG = b.dataset.sl; store.set('lang', LANG); document.documentElement.lang = LANG; tabs.innerHTML = ''; renderNow(); if(!sheet.hidden){ sheet.innerHTML = ''; renderSheet(); } draw(); trTree(ov); });
@@ -1842,10 +1842,11 @@ function openAdd2(mode){
       <div class="lmode addseg" role="tablist"><button type="button" data-m="a" aria-selected="${isA}">${EL('Số bước & calo', 'Steps & calories')}</button><button type="button" data-m="b" aria-selected="${!isA}">${EL('Cân nặng & mỡ', 'Weight & body fat')}</button></div>
       <form id="a2f"><label class="field">${EL('Ngày', 'Date')}<input id="a2d" type="date" value="${d}" max="${today}" required></label>
       <div class="bdfg">${isA ? f('a2x', EL('Số bước', 'Steps'), a.st, 0) + f('a2y', EL('Calo vận động', 'Active cal'), a.kc, 0) : f('a2x', EL('Cân nặng (kg)', 'Weight (kg)'), b.kg, 1) + f('a2y', EL('Mỡ cơ thể (%)', 'Body fat (%)'), b.pbf, 1)}</div>
-      <p class="aerr" id="a2e"></p><button class="btn" type="submit">${EL('Lưu', 'Save')}</button></form></div>`;
+      <p class="aerr" id="a2e"></p><button class="btn" type="submit">${EL('Lưu', 'Save')}</button></form>${isA ? hkHtml() : ''}</div>`;
     ov.querySelector('[data-x]').onclick = () => ov.remove();
     ov.querySelectorAll('[data-m]').forEach(x => x.onclick = () => { if(x.dataset.m !== M0){ M0 = x.dataset.m; draw(); } });
     ov.querySelector('#a2d').onchange = ev => { if(ev.target.value){ D0 = ev.target.value; draw(); } };
+    if(isA) hkBind(ov, draw);
     ov.querySelector('#a2f').onsubmit = ev => { ev.preventDefault();
       const er = ov.querySelector('#a2e'), raw = id => ov.querySelector(id).value.trim();
       const x = raw('#a2x') === '' ? null : (isA ? +raw('#a2x').replace(/[.,\s]/g, '') : pnum(raw('#a2x'))), y = raw('#a2y') === '' ? null : (isA ? +raw('#a2y').replace(/[.,\s]/g, '') : pnum(raw('#a2y')));
