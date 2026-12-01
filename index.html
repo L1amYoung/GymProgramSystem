@@ -384,7 +384,7 @@ function openSettings(){
         ${tg(`<label class="lwt"><input type="checkbox" id="srp" ${store.get('restpush') === '1' ? 'checked' : ''}><span></span></label>`, 0, EL('Thông báo hết giờ nghỉ', 'Rest-over notification'), EL('Báo cả khi khoá máy. iPhone: iOS 16.4+, mở app từ màn hình chính.', 'Even when locked. iPhone: iOS 16.4+, open from Home Screen.') + (store.get('restpush') === '1' ? ` · <a href="#" id="srpt">${EL('Gửi thử', 'Send test')}</a>` : ''))}
         ${tg(`<label class="lwt"><input type="checkbox" id="swkp" ${store.get('wkpush') === '1' ? 'checked' : ''} ${store.get('restpush') === '1' ? '' : 'disabled'}><span></span></label>`, 0, EL('Tổng kết tuần', 'Weekly summary'), store.get('restpush') === '1' ? EL('7h sáng thứ Hai: số buổi, tổng tạ, bước, kỷ lục, mục tiêu tuần mới', 'Monday 7am: workouts, volume, steps, PRs, this week\'s goal') + ` · <a href="#" id="swkt">${EL('Xem thử', 'Preview')}</a>` : EL('Bật "Thông báo hết giờ nghỉ" ở trên trước để cấp quyền thông báo', 'Turn on rest notifications above first'))}
         ${WLOK ? tg(`<label class="lwt"><input type="checkbox" id="swk" ${WAKE ? 'checked' : ''}><span></span></label>`, 0, 'Giữ màn hình sáng', 'Khi đang ở trang Hôm nay') : ''}
-      </div><p class="appv">${LANG === 'en' ? 'Version' : 'Phiên bản'} eda6f81d98</p></div>`;
+      </div><p class="appv">${LANG === 'en' ? 'Version' : 'Phiên bản'} 3880e3d9f0</p></div>`;
     ov.querySelector('[data-x]').onclick = () => ov.remove();
     bindAcct(ov);
     ov.querySelectorAll('[data-sl]').forEach(b => b.onclick = () => { LANG = b.dataset.sl; store.set('lang', LANG); document.documentElement.lang = LANG; tabs.innerHTML = ''; renderNow(); if(!sheet.hidden){ sheet.innerHTML = ''; renderSheet(); } draw(); trTree(ov); });
@@ -3608,7 +3608,7 @@ function hkHtml(){
     <p>${EL('Phím tắt gửi số thẳng lên máy chủ, không cần mở Safari hay app. Lần sau mở app là thấy số.', 'Shortcuts sends numbers straight to the server, no Safari, works while locked.')}</p>
     ${!on ? `<p class="aerr">${EL('Cần đăng nhập (avatar góc trên) để tạo link.', 'Sign in first to create a link.')}</p>`
       : k ? `<code class="hkurl">${HKURL()}?k=${k}</code><div class="hkact"><button class="btn sm" type="button" id="hkcp">${EL('Sao chép link', 'Copy link')}</button><button class="bdx" type="button" id="hknew">${EL('Tạo mã mới', 'New key')}</button></div>
-        <p>${EL('Trong Phím tắt: bước "Nhận nội dung URL", dán link rồi thêm <i>&amp;st=</i>[Bước] <i>&amp;kc=</i>[Calo]. Mã như mật khẩu, đừng gửi cho ai.', 'In Shortcuts: "Get Contents of URL", paste the link, then add <i>&amp;st=</i>[Steps] <i>&amp;kc=</i>[Calories]. Keep the key private.')}</p>`
+        <p>${EL('Trong Phím tắt: bước "Lấy nội dung của URL", dán link rồi thêm <i>&amp;st=</i>[Bước] <i>&amp;kc=</i>[Calo]. Mã như mật khẩu, đừng gửi cho ai.', 'In Shortcuts: "Get Contents of URL", paste the link, then add <i>&amp;st=</i>[Steps] <i>&amp;kc=</i>[Calories]. Keep the key private.')}</p>`
       : `<button class="btn sm" type="button" id="hknew">${EL('Tạo link', 'Create link')}</button>`}<p class="aerr" id="hke"></p></div>`;
 }
 function hkBind(ov, redraw){
