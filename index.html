@@ -384,7 +384,7 @@ function openSettings(){
         ${tg(`<label class="lwt"><input type="checkbox" id="srp" ${store.get('restpush') === '1' ? 'checked' : ''}><span></span></label>`, 0, EL('Thông báo hết giờ nghỉ', 'Rest-over notification'), EL('Báo cả khi khoá máy. iPhone: iOS 16.4+, mở app từ màn hình chính.', 'Even when locked. iPhone: iOS 16.4+, open from Home Screen.') + (store.get('restpush') === '1' ? ` · <a href="#" id="srpt">${EL('Gửi thử', 'Send test')}</a>` : ''))}
         ${tg(`<label class="lwt"><input type="checkbox" id="swkp" ${store.get('wkpush') === '1' ? 'checked' : ''} ${store.get('restpush') === '1' ? '' : 'disabled'}><span></span></label>`, 0, EL('Tổng kết tuần', 'Weekly summary'), store.get('restpush') === '1' ? EL('7h sáng thứ Hai: số buổi, tổng tạ, bước, kỷ lục, mục tiêu tuần mới', 'Monday 7am: workouts, volume, steps, PRs, this week\'s goal') + ` · <a href="#" id="swkt">${EL('Xem thử', 'Preview')}</a>` : EL('Bật "Thông báo hết giờ nghỉ" ở trên trước để cấp quyền thông báo', 'Turn on rest notifications above first'))}
         ${WLOK ? tg(`<label class="lwt"><input type="checkbox" id="swk" ${WAKE ? 'checked' : ''}><span></span></label>`, 0, 'Giữ màn hình sáng', 'Khi đang ở trang Hôm nay') : ''}
-      </div><p class="appv">${LANG === 'en' ? 'Version' : 'Phiên bản'} e8ca633873</p></div>`;
+      </div><p class="appv">${LANG === 'en' ? 'Version' : 'Phiên bản'} f8858b7564</p></div>`;
     ov.querySelector('[data-x]').onclick = () => ov.remove();
     bindAcct(ov);
     ov.querySelectorAll('[data-sl]').forEach(b => b.onclick = () => { LANG = b.dataset.sl; store.set('lang', LANG); document.documentElement.lang = LANG; tabs.innerHTML = ''; renderNow(); if(!sheet.hidden){ sheet.innerHTML = ''; renderSheet(); } draw(); trTree(ov); });
@@ -1532,7 +1532,7 @@ function advise(){
   const exA = x => x ? {lab: EL('Xem bài', 'See exercise'), lib: x.nm} : null;
   const L = Object.values(getLog()).filter(e => e.k >= e.of && e.of > 0), last = L.map(e => e.d).sort().pop(), ses14 = L.filter(e => e.d > dAdd(today, -14)).length;
   // 0 lâu chưa tập
-  if(last){ const ago = dDiff(last, today); if(ago >= 5) add(95, 'warn', '⏰', EL(`Đã ${ago} ngày chưa tập`, `${ago} days since your last workout`),
+  if(false && last){ const ago = dDiff(last, today); if(ago >= 5) add(95, 'warn', '⏰', EL(`Đã ${ago} ngày chưa tập`, `${ago} days since your last workout`),
     EL('Quay lại bằng 1 buổi bình thường, có thể giảm ~10% tạ cho các bài nặng nếu thấy yếu. Đừng tập bù 2 buổi một lúc.', 'Come back with a normal session; drop heavy lifts ~10% if you feel weak. Don’t double up to catch up.')); }
   // 1 hôm nay tập cơ chưa hồi
   if(p){ const n = curDay(p), sd = dayStat(p, n);
@@ -3695,7 +3695,7 @@ function hkBind(ov, redraw){
 const RP = {id: null, end: 0};
 async function rpCall(body){
   const a = await sbAuth(); if(!a) throw new Error('auth');
-  const r = await fetch(SB.url + '/functions/v1/rest-push', {method: 'POST', headers: {apikey: SB.key, Authorization: 'Bearer ' + a.token, 'Content-Type': 'application/json'}, body: JSON.stringify(body)});
+  const r = await fetch(SB.url + '/functions/v1/rest-push', {method: 'POST', keepalive: true, headers: {apikey: SB.key, Authorization: 'Bearer ' + a.token, 'Content-Type': 'application/json'}, body: JSON.stringify(body)});
   const j = await r.json().catch(() => ({}));
   if(!r.ok) throw new Error(r.status === 404 ? EL('Máy chủ chưa cài hàm rest-push.', 'rest-push is not set up on the server.') : j.error || 'HTTP ' + r.status);
   return j;
@@ -3710,20 +3710,22 @@ async function rpEnable(){
   await rpCall({a: 'sub', sub: sub.toJSON()}); store.set('restpush', '1');
 }
 async function rpDisable(){ store.set('restpush', null); try{ const reg = await navigator.serviceWorker.ready, sb = await reg.pushManager.getSubscription(); if(sb) await sb.unsubscribe(); await rpCall({a: 'unsub'}); }catch(e){} }
+/* patchBv: push hết giờ nghỉ chỉ khi app không hiện trên màn hình */
+function rpSched(){
+  if(store.get('restpush') !== '1' || !navigator.onLine || !RT || RT.fired) return;
+  const left = RT.end - Date.now(); if(left < 4000 || (RP.id && Math.abs(RT.end - RP.end) <= 1500)) return;
+  let nm = ''; try{ const p = prog(); if(p && !sheet.hidden){ const it = exIt(p, curDay(p), CUR); nm = it ? it.name : ''; } }catch(e){}
+  const id = crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2);
+  RP.id = id; RP.end = RT.end;
+  rpCall({a: 'rest', id, sec: Math.round(left / 1000), title: EL('Hết giờ nghỉ', 'Rest over'), body: nm ? EL(`Vào set tiếp: ${nm}`, `Next set: ${nm}`) : EL('Vào set tiếp theo', 'Time for the next set')}).catch(() => { if(RP.id === id){ RP.end = 0; RP.id = null; } });
+}
+function rpCancel(){ if(!RP.id) return; const id = RP.id; RP.id = null; RP.end = 0; rpCall({a: 'cancel', id}).catch(() => {}); }
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden') rpSched(); else rpCancel(); });
+window.addEventListener('pagehide', rpSched);
 setInterval(() => {
-  if(store.get('restpush') !== '1' || !navigator.onLine) return;
-  const vis = document.visibilityState === 'visible';
-  if(RT && !RT.fired){
-    const left = RT.end - Date.now();
-    if(vis && left < 3000){ if(RP.id){ const id = RP.id; RP.id = null; rpCall({a: 'cancel', id}).catch(() => {}); } return; }
-    if(left > 4000 && Math.abs(RT.end - RP.end) > 1500){
-      let nm = ''; try{ const p = prog(); if(p && !sheet.hidden){ const it = exIt(p, curDay(p), CUR); nm = it ? it.name : ''; } }catch(e){}
-      const id = crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).slice(2);
-      RP.id = id; RP.end = RT.end;
-      rpCall({a: 'rest', id, sec: Math.round(left / 1000), title: EL('Hết giờ nghỉ', 'Rest over'), body: nm ? EL(`Vào set tiếp: ${nm}`, `Next set: ${nm}`) : EL('Vào set tiếp theo', 'Time for the next set')}).catch(() => { RP.end = 0; RP.id = null; });
-    }
-  } else if(!RT && RP.id){ const id = RP.id; RP.id = null; RP.end = 0; rpCall({a: 'cancel', id}).catch(() => {}); }
-  else if(RT && RT.fired){ RP.id = null; RP.end = 0; }
+  if(document.visibilityState === 'visible'){ if(RP.id) rpCancel(); return; }      // đang mở app: không push
+  if(!RT || RT.fired){ if(RP.id && !RT) rpCancel(); else if(RT && RT.fired){ RP.id = null; RP.end = 0; } return; }
+  rpSched();                                                                           // nghỉ dài được chỉnh khi app ẩn
 }, 1000);
 </script>
 </body>
