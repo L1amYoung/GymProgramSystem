@@ -1,4 +1,4 @@
-const V = 'gym-f4ec3f0283', IMG = 'gym-img';
+const V = 'gym-974e64f205', IMG = 'gym-img';
 const isImgReq = u => (u.origin === location.origin && u.pathname.includes('/img/')) || u.hostname === 'i.ytimg.com' || u.hostname === 'static.exercisedb.dev' || u.hostname === 'fonts.gstatic.com' || u.hostname === 'fonts.googleapis.com' || u.pathname.endsWith('manifest.webmanifest');
 self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.add(new Request('./', {cache: 'reload'}))).catch(() => {}).then(() => self.skipWaiting())));
 self.addEventListener('activate', e => e.waitUntil((async () => {
